@@ -4,9 +4,11 @@ namespace Ivy\Shared\Infrastructure\Database;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Ivy\Shared\Base\Entity;
 use Ivy\Shared\Domain\Collection\EntityCollection;
 use Ivy\Shared\Presentation\Listing\PaginationState;
 use Ivy\Shared\Presentation\Listing\SearchState;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * @template TModel of Model
@@ -41,6 +43,42 @@ class EntityBuilder extends Builder
     public function searchState(): ?SearchState
     {
         return $this->searchState;
+    }
+
+    public function search(Request $request): static
+    {
+        $model = $this->getModel();
+
+        if ($model instanceof Entity) {
+            $model->scopeSearch($this, $request);
+        }
+
+        return $this;
+    }
+
+    public function sort(
+        Request $request,
+        string $defaultColumn = 'id',
+        string $defaultDirection = 'asc'
+    ): static {
+        $model = $this->getModel();
+
+        if ($model instanceof Entity) {
+            $model->scopeSort($this, $request, $defaultColumn, $defaultDirection);
+        }
+
+        return $this;
+    }
+
+    public function pages(Request $request): static
+    {
+        $model = $this->getModel();
+
+        if ($model instanceof Entity) {
+            $model->scopePages($this, $request);
+        }
+
+        return $this;
     }
 
     /**

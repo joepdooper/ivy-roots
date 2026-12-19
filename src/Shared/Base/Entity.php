@@ -17,6 +17,10 @@ use Symfony\Component\HttpFoundation\Request;
  * @method static static value(string $column)
  * @method static static create(array<string, mixed> $attributes)
  * @method static static handle(Entity $entity, bool $bool)
+ *
+ * @property ?string $latest_version
+ * @property ?string $latest_version_channel
+ *
  * @method static EntityBuilder<static> orderByRaw(string $expression)
  * @method static EntityBuilder<static> search(Request $request)
  * @method static EntityBuilder<static> sort(Request $request, string $defaultColumn = 'id', string $defaultDirection = 'asc')
@@ -27,6 +31,33 @@ use Symfony\Component\HttpFoundation\Request;
  */
 abstract class Entity extends Model
 {
+    /**
+     * @param  EntityBuilder<Entity>  $query
+     * @return EntityBuilder<Entity>
+     */
+    public function scopeSearch(EntityBuilder $query, Request $request): EntityBuilder
+    {
+        return $query;
+    }
+
+    /**
+     * @param  EntityBuilder<Entity>  $query
+     * @return EntityBuilder<Entity>
+     */
+    public function scopeSort(EntityBuilder $query, Request $request, string $defaultColumn = 'id', string $defaultDirection = 'asc'): EntityBuilder
+    {
+        return $query;
+    }
+
+    /**
+     * @param  EntityBuilder<Entity>  $query
+     * @return EntityBuilder<Entity>
+     */
+    public function scopePages(EntityBuilder $query, Request $request): EntityBuilder
+    {
+        return $query;
+    }
+
     /**
      * @param  mixed  $query
      * @return EntityBuilder<Model>
