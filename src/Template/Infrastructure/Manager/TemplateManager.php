@@ -18,9 +18,8 @@ class TemplateManager
     /** @var array<string, string> */
     private static array $cache = [];
 
-    /** @var array<string, string> */
+    /** @var array<string, bool> */
     private static array $registered = [];
-
 
     public static function getBaseTemplate(): ?string
     {
@@ -75,7 +74,7 @@ class TemplateManager
             }
 
             /** @var TemplateInterface $template */
-            $template = new $class();
+            $template = new $class;
 
             $template->register($auth);
 
@@ -89,7 +88,13 @@ class TemplateManager
             return self::$cache[$filename];
         }
 
-        $paths = [Path::get('TEMPLATES_PATH') . self::$subTemplate->url, Path::get('TEMPLATES_PATH') . self::$baseTemplate->url];
+        $paths = [];
+        if (self::$subTemplate) {
+            $paths[] = Path::get('TEMPLATES_PATH').self::$subTemplate->url;
+        }
+        if (self::$baseTemplate) {
+            $paths[] = Path::get('TEMPLATES_PATH').self::$baseTemplate->url;
+        }
 
         foreach ($paths as $path) {
             if (! $path) {
@@ -119,7 +124,7 @@ class TemplateManager
         $templatesPath = Path::get('TEMPLATES_PATH');
 
         if (str_starts_with($file, $templatesPath)) {
-            return '/' . Path::get('TEMPLATES_FOLDER') . ltrim(substr($file, strlen($templatesPath)), '/');
+            return '/'.Path::get('TEMPLATES_FOLDER').ltrim(substr($file, strlen($templatesPath)), '/');
         }
 
         return ltrim($filename, '/');

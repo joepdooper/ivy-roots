@@ -16,6 +16,7 @@ class PluginInfoFactory
             description: $data['description'],
             url: $data['url'],
             type: $data['type'],
+            version_channel: $data['version_channel'] ?? null,
             collection: $data['collection'] ?? [],
             settings: $data['settings'] ?? [],
             actions: $data['actions'] ?? [],

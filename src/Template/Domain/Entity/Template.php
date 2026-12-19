@@ -11,6 +11,7 @@ use Ivy\Shared\Traits\HasSorting;
 use Ivy\Shared\Traits\Stash;
 
 /**
+ * @property int $id
  * @property string $name
  * @property string $package
  * @property string $interface
@@ -20,10 +21,11 @@ use Ivy\Shared\Traits\Stash;
  * @property string $type
  * @property string $url
  * @property Status $status
+ * @property bool $active
  */
 class Template extends Entity
 {
-    use Stash, HasPagination, HasPolicies, HasSearching, HasSorting;
+    use HasPagination, HasPolicies, HasSearching, HasSorting, Stash;
 
     protected $fillable = [
         'name',
@@ -37,16 +39,19 @@ class Template extends Entity
         'status',
     ];
 
+    /** @var array<string, string> */
     protected $casts = [
         'status' => Status::class,
     ];
 
+    /** @var array<int, string> */
     protected static array $sortable = [
         'name',
         'package',
         'type',
     ];
 
+    /** @var array<int, string> */
     protected static array $searchable = [
         'name',
         'package',

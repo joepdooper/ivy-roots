@@ -21,7 +21,7 @@ class AssetPublisher
 
         foreach ($templates as $template) {
             $source = Path::get('TEMPLATES_PATH')
-                .$template->value
+                .$template->url
                 .DIRECTORY_SEPARATOR
                 .'dist'
                 .DIRECTORY_SEPARATOR;

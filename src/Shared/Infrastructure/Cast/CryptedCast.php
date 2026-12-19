@@ -22,6 +22,11 @@ class CryptedCast implements CastsAttributes
         return $this->crypto ??= Container::getInstance()->make(CryptedService::class);
     }
 
+    /**
+     * @param  Model  $model
+     * @param  string|null  $value
+     * @return mixed
+     */
     public function get($model, string $key, $value, array $attributes)
     {
         if ($value === null || $value === '') {
@@ -36,6 +41,10 @@ class CryptedCast implements CastsAttributes
     }
 
     /**
+     * @param  Model  $model
+     * @param  string|null  $value
+     * @return mixed
+     *
      * @throws RandomException|BindingResolutionException
      */
     public function set($model, string $key, $value, array $attributes)

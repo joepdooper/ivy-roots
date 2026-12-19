@@ -5,7 +5,8 @@ namespace Ivy\Shared\Traits;
 use Illuminate\Container\Container;
 use Illuminate\Container\EntryNotFoundException;
 use Illuminate\Contracts\Container\CircularDependencyException;
-use Illuminate\Database\Eloquent\Builder;
+use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Infrastructure\Database\EntityBuilder;
 use Ivy\Shared\Infrastructure\Service\PaginationService;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
@@ -15,15 +16,18 @@ use Symfony\Component\HttpFoundation\Request;
 trait HasPagination
 {
     /**
+     * @param  EntityBuilder<Entity>  $query
+     * @return EntityBuilder<Entity>
+     *
      * @throws CircularDependencyException
      * @throws NotFoundExceptionInterface
      * @throws EntryNotFoundException
      * @throws ContainerExceptionInterface
      */
     public function scopePages(
-        Builder $query,
+        EntityBuilder $query,
         Request $request,
-    ): Builder {
+    ): EntityBuilder {
         return Container::getInstance()->get(PaginationService::class)->apply($query, $request);
     }
 }

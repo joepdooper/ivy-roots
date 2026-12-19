@@ -5,7 +5,8 @@ namespace Ivy\Shared\Traits;
 use Illuminate\Container\Container;
 use Illuminate\Container\EntryNotFoundException;
 use Illuminate\Contracts\Container\CircularDependencyException;
-use Illuminate\Database\Eloquent\Builder;
+use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Infrastructure\Database\EntityBuilder;
 use Ivy\Shared\Infrastructure\Service\SearchService;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
@@ -15,16 +16,19 @@ use Symfony\Component\HttpFoundation\Request;
 trait HasSearching
 {
     /**
+     * @param  EntityBuilder<Entity>  $query
+     * @return EntityBuilder<Entity>
+     *
      * @throws CircularDependencyException
      * @throws EntryNotFoundException
      * @throws NotFoundExceptionInterface
      * @throws ContainerExceptionInterface
      */
     public function scopeSearch(
-        Builder $query,
+        EntityBuilder $query,
         Request $request,
-    ): Builder {
-        $columns = static::$searchable ?? [];
+    ): EntityBuilder {
+        $columns = static::$searchable;
 
         return Container::getInstance()->get(SearchService::class)->apply($query, $request, $columns);
     }

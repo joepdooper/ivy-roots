@@ -5,6 +5,7 @@ namespace Ivy\Shared\Base;
 use Illuminate\Database\Eloquent\Model;
 use Ivy\Shared\Domain\Collection\EntityCollection;
 use Ivy\Shared\Infrastructure\Database\EntityBuilder;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * @method static static where(string $column, mixed $value = null)
@@ -17,8 +18,12 @@ use Ivy\Shared\Infrastructure\Database\EntityBuilder;
  * @method static static create(array<string, mixed> $attributes)
  * @method static static handle(Entity $entity, bool $bool)
  * @method static EntityBuilder<static> orderByRaw(string $expression)
+ * @method static EntityBuilder<static> search(Request $request)
+ * @method static EntityBuilder<static> sort(Request $request, string $defaultColumn = 'id', string $defaultDirection = 'asc')
+ * @method static EntityBuilder<static> pages(Request $request)
+ * @method static static firstOrCreate(array<string, mixed> $attributes, array<string, mixed> $values = [])
  * @method static static get()
- * @method static static all()
+ * @method static EntityCollection<static> all()
  */
 abstract class Entity extends Model
 {

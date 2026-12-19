@@ -11,7 +11,9 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class PackagistClient
 {
-
+    /**
+     * @return array{catalog: array<int, mixed>, pagination: PaginationState}
+     */
     public static function getCatalog(string $type, ?Request $request = null): array
     {
         $validated = $request ? (new FilterPackagistRequestForm)->validate($request->query->all()) : null;
@@ -22,7 +24,7 @@ final class PackagistClient
 
         $query['type'] = $type;
 
-        if(isset($validated->data['page']) && isset($validated->data['per_page'])){
+        if (isset($validated->data['page']) && isset($validated->data['per_page'])) {
             $query = [
                 'page' => max(1, $validated->data['page']),
                 'per_page' => max(1, $validated->data['per_page']),
@@ -33,37 +35,39 @@ final class PackagistClient
             $query['q'] = trim($validated->data['search']);
         }
 
-        $listUrl = 'https://packagist.org/search.json?' . http_build_query($query);
+        $listUrl = 'https://packagist.org/search.json?'.http_build_query($query);
 
         $namesJson = file_get_contents($listUrl);
 
         if ($namesJson === false) {
-            throw new \RuntimeException("Failed to fetch Packagist list: " . $listUrl);
+            throw new \RuntimeException('Failed to fetch Packagist list: '.$listUrl);
         }
 
         $namesData = json_decode($namesJson, true);
         $packages = $namesData['results'] ?? [];
 
-        $p = [];
+        $p = [
+            'catalog' => [],
+        ];
 
         foreach ($packages as $package) {
 
             $packageName = $package['name'];
             [$vendor, $package] = explode('/', $packageName, 2);
 
-            $url = "https://repo.packagist.org/p2/".$vendor."/".$package.".json";
+            $url = 'https://repo.packagist.org/p2/'.$vendor.'/'.$package.'.json';
             $json = file_get_contents($url);
             if ($json === false) {
                 continue;
             }
 
             $meta = json_decode($json, true);
-            if (!$meta || !isset($meta['packages'][$packageName])) {
+            if (! $meta || ! isset($meta['packages'][$packageName])) {
                 continue;
             }
 
             $versions = $meta['packages'][$packageName];
-            if (!is_array($versions)) {
+            if (! is_array($versions)) {
                 continue;
             }
 
@@ -94,20 +98,30 @@ final class PackagistClient
         return $p;
     }
 
-
     /**
+     * @return array{
+     *     name: string,
+     *     package: string,
+     *     interface: ?string,
+     *     version: ?string,
+     *     version_channel: ?string,
+     *     description: ?string,
+     *     type: ?string,
+     *     url: string,
+     * }
+     *
      * @throws Exception
      */
     public static function getPackageData(string $package): array
     {
         $parts = explode('/', $package, 2);
         if (count($parts) !== 2) {
-            throw new Exception("Package must be in form vendor/name");
+            throw new Exception('Package must be in form vendor/name');
         }
 
         [$vendor, $name] = $parts;
 
-        $url = "https://repo.packagist.org/p2/".$vendor."/".$name.".json";
+        $url = 'https://repo.packagist.org/p2/'.$vendor.'/'.$name.'.json';
 
         $context = stream_context_create([
             'http' => [
@@ -115,9 +129,9 @@ final class PackagistClient
                 'timeout' => 10,
                 'header' => [
                     'Accept: application/json',
-                    'User-Agent: Ivy/1.0'
+                    'User-Agent: Ivy/1.0',
                 ],
-            ]
+            ],
         ]);
 
         $raw = @file_get_contents($url, false, $context);
@@ -126,11 +140,11 @@ final class PackagistClient
         }
 
         $json = json_decode($raw, true);
-        if (!is_array($json)) {
+        if (! is_array($json)) {
             throw new Exception("Invalid JSON metadata returned for $package");
         }
 
-        if (!(isset($json['packages'][$package][0]['type']) && in_array($json['packages'][$package][0]['type'], ['ivy-plugin', 'ivy-template']))) {
+        if (! (isset($json['packages'][$package][0]['type']) && in_array($json['packages'][$package][0]['type'], ['ivy-plugin', 'ivy-template']))) {
             throw new Exception("Package $package is not for ivy");
         }
 
@@ -146,14 +160,14 @@ final class PackagistClient
             'description' => $pkg0['description'] ?? null,
             'type' => $pkg0['extra']['ivy']['type'] ?? null,
             'url' => $name,
-//            'license' => isset($pkg0['license']) && is_array($pkg0['license']) ? ($pkg0['license'][0] ?? null) : null,
-//            'homepage' => $pkg0['homepage'] ?? null,
-//            'keywords' => $pkg0['keywords'] ?? [],
+            //            'license' => isset($pkg0['license']) && is_array($pkg0['license']) ? ($pkg0['license'][0] ?? null) : null,
+            //            'homepage' => $pkg0['homepage'] ?? null,
+            //            'keywords' => $pkg0['keywords'] ?? [],
         ];
     }
 
     /**
-     * @return array{string, string}
+     * @return array{version: string|null, channel: string|null}
      */
     public static function splitComposerVersion(?string $rawVersion): array
     {
@@ -167,7 +181,7 @@ final class PackagistClient
         $rawVersion = ltrim($rawVersion, 'v');
 
         $m = [];
-        if (!preg_match('/^(\d+\.\d+\.\d+)(?:-(.+))?$/', $rawVersion, $m)) {
+        if (! preg_match('/^(\d+\.\d+\.\d+)(?:-(.+))?$/', $rawVersion, $m)) {
             return ['version' => null, 'channel' => null];
         }
 
@@ -177,23 +191,36 @@ final class PackagistClient
         return ['version' => $version, 'channel' => $channel];
     }
 
-    public static function updateLatestVersions($models): void
+    /**
+     * @param  array<Entity>  $models
+     */
+    public static function updateLatestVersions(array $models): void
     {
         foreach ($models as $model) {
             $package = $model->package ?? '';
-            if (!preg_match('~^([^/]+)/([^/]+)$~', $package, $parts)) continue;
+            if (! preg_match('~^([^/]+)/([^/]+)$~', $package, $parts)) {
+                continue;
+            }
 
             $url = "https://repo.packagist.org/p2/{$parts[1]}/{$parts[2]}.json";
-            $data = @json_decode(file_get_contents($url), true);
+            $contents = @file_get_contents($url);
+            if ($contents === false) {
+                continue;
+            }
+            $data = @json_decode($contents, true);
             $installed = ($model->version ?? '')
-                . (!empty($model->version_channel) ? '-'.$model->version_channel : '');
+                .(! empty($model->version_channel) ? '-'.$model->version_channel : '');
 
             foreach ($data['packages'][$package] ?? [] as $item) {
                 $v = self::splitComposerVersion($item['version'] ?? null);
-                if (!$v['version']) continue;
+                if (! $v['version']) {
+                    continue;
+                }
 
-                $candidate = $v['version'] . ($v['channel'] ? '-'.$v['channel'] : '');
-                if ($installed && version_compare($candidate, $installed, '<=')) continue;
+                $candidate = $v['version'].($v['channel'] ? '-'.$v['channel'] : '');
+                if ($installed && version_compare($candidate, $installed, '<=')) {
+                    continue;
+                }
 
                 $model->latest_version = $v['version'];
                 $model->latest_version_channel = $v['channel'];

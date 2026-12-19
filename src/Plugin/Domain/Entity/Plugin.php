@@ -41,16 +41,19 @@ class Plugin extends Entity
         'active',
     ];
 
+    /** @var array<string, string> */
     protected $casts = [
         'status' => Status::class,
     ];
 
+    /** @var array<int, string> */
     protected static array $sortable = [
         'name',
         'package',
         'type',
     ];
 
+    /** @var array<int, string> */
     protected static array $searchable = [
         'name',
         'package',
