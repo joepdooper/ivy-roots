@@ -4,6 +4,7 @@ namespace Ivy\Shared\Infrastructure\Composer;
 
 use Exception;
 use Ivy\Plugin\Domain\Entity\Plugin;
+use Ivy\Shared\Base\Entity;
 use Ivy\Shared\Presentation\Form\FilterPackagistRequestForm;
 use Ivy\Shared\Presentation\Listing\PaginationState;
 use Ivy\Template\Domain\Entity\Template;
@@ -108,6 +109,7 @@ final class PackagistClient
      *     description: ?string,
      *     type: ?string,
      *     url: string,
+     *     dependencies: array<string>|null,
      * }
      *
      * @throws Exception
@@ -160,6 +162,7 @@ final class PackagistClient
             'description' => $pkg0['description'] ?? null,
             'type' => $pkg0['extra']['ivy']['type'] ?? null,
             'url' => $name,
+            'dependencies' => null,
             //            'license' => isset($pkg0['license']) && is_array($pkg0['license']) ? ($pkg0['license'][0] ?? null) : null,
             //            'homepage' => $pkg0['homepage'] ?? null,
             //            'keywords' => $pkg0['keywords'] ?? [],

@@ -16,11 +16,8 @@ class SortService
     ) {}
 
     /**
-     * @param EntityBuilder<Entity> $query
-     * @param Request $request
-     * @param string[] $columns
-     * @param string $defaultColumn
-     * @param string $defaultDirection
+     * @param  EntityBuilder<Entity>  $query
+     * @param  string[]  $columns
      * @return EntityBuilder<Entity>
      */
     public function apply(
@@ -49,8 +46,8 @@ class SortService
         /** @var EntityBuilder<Entity> $query */
         $query->reorder();
 
-        /** @var Entity $model */
         $model = $query->getModel();
+
         $baseTable = $model->getTable();
 
         if (! str_contains($column, '.')) {

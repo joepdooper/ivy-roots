@@ -30,6 +30,7 @@ class SearchService
         }
 
         $model = $query->getModel();
+
         $table = $model->getTable();
 
         $query->where(function (EntityBuilder $q) use ($table, $term, $columns) {

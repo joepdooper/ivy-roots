@@ -40,13 +40,10 @@ class PluginController extends Controller
      */
     public function before(): void
     {
-        if ($this->authService->isLoggedIn()) {
-            if ($this->plugin->policy('index')) {
-                $this->redirect();
-            }
-        } else {
+        if (! $this->authService->isLoggedIn()) {
             $this->redirect('user/login');
         }
+        $this->plugin->authorize('index');
     }
 
     /**

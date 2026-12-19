@@ -5,6 +5,7 @@ namespace Ivy\Shared\Infrastructure\Cast;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Database\Eloquent\Model;
 use Ivy\Shared\Infrastructure\Service\CryptedService;
 use Random\RandomException;
 use RuntimeException;

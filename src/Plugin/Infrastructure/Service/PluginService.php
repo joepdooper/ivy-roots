@@ -26,9 +26,9 @@ class PluginService
         $realPath = realpath($fullPath);
 
         if ($realPath === false || ! str_starts_with(
-                $realPath,
-                $basePath.DIRECTORY_SEPARATOR
-            )) {
+            $realPath,
+            $basePath.DIRECTORY_SEPARATOR
+        )) {
             throw new Exception('Invalid file path: '.$path);
         }
 
@@ -100,7 +100,7 @@ class PluginService
     }
 
     /**
-     * @param  list<string>  $dependencies
+     * @param  array<string>  $dependencies
      * @return array<int<0, max>, string>
      */
     public static function getMissingDependencies(array $dependencies): array
