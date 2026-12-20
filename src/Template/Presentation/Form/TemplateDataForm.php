@@ -24,12 +24,12 @@ class TemplateDataForm extends Form
             'url' => ['required', 'string', new UniqueRule([Template::class])],
             'license' => ['string'],
             'homepage' => ['string'],
-//            'keywords.*' => ['string'],
-//            'collection.*' => ['string'],
-//            'settings.*.name' => ['string'],
-//            'settings.*.info' => ['string'],
-//            'actions.*' => [],
-//            'dependencies.*' => ['string'],
+            //            'keywords.*' => ['string'],
+            //            'collection.*' => ['string'],
+            //            'settings.*.name' => ['string'],
+            //            'settings.*.info' => ['string'],
+            //            'actions.*' => [],
+            //            'dependencies.*' => ['string'],
         ];
     }
 }

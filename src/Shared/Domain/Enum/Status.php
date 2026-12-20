@@ -14,4 +14,3 @@ enum Status: string
     case FAILED = 'failed';
     case CANCELED = 'canceled';
 }
-

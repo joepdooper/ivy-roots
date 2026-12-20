@@ -2,9 +2,6 @@
 
 namespace Ivy\Template\Presentation\Controller;
 
-use Ivy\Plugin\Domain\Entity\Plugin;
-use Ivy\Plugin\Domain\Exception\PluginException;
-use Ivy\Plugin\Infrastructure\Manager\PluginManager;
 use Ivy\Setting\Domain\Entity\Setting;
 use Ivy\Shared\Base\Controller;
 use Ivy\Shared\Core\Language;
@@ -15,6 +12,7 @@ use Ivy\Shared\Infrastructure\Composer\PackagistClient;
 use Ivy\Shared\Infrastructure\Service\FileService;
 use Ivy\Template\Application\Asset\AssetPublisher;
 use Ivy\Template\Domain\Entity\Template;
+use Ivy\Template\Domain\Exception\TemplateException;
 use Ivy\Template\Infrastructure\Manager\TemplateManager;
 use Ivy\Template\Presentation\Form\TemplateDataForm;
 use Ivy\Template\Presentation\Form\TemplateForm;
@@ -35,7 +33,7 @@ class TemplateController extends Controller
         parent::__construct();
         $this->template = new Template;
         $this->templateForm = new TemplateForm;
-        $this->composerRunner = new ComposerRunner();
+        $this->composerRunner = new ComposerRunner;
     }
 
     public function before(): void
@@ -61,7 +59,7 @@ class TemplateController extends Controller
             ->get();
 
         View::render('admin/template.latte', [
-            'templates' => $templates
+            'templates' => $templates,
         ]);
     }
 
@@ -76,7 +74,7 @@ class TemplateController extends Controller
 
         View::render('admin/template.catalog.latte', [
             'catalog' => $packagist['catalog'],
-            'pagination' => $packagist['pagination']
+            'pagination' => $packagist['pagination'],
         ]);
     }
 
@@ -96,6 +94,7 @@ class TemplateController extends Controller
                 'error',
                 $exception->getMessage()
             );
+
             return;
         }
 
@@ -107,6 +106,7 @@ class TemplateController extends Controller
                     $this->flashBag->add('error', $error[0]);
                 }
             }
+
             return;
         }
 
@@ -164,12 +164,12 @@ class TemplateController extends Controller
         try {
             $this->composerRunner->remove($template->package);
 
-            $template->delete();
+            TemplateManager::uninstall($template);
 
             $this->flashBag->add(
                 'success',
                 Language::translate('template.uninstalled_successfully', [
-                    'template' => $template->name
+                    'template' => $template->name,
                 ])
             );
 
@@ -195,9 +195,13 @@ class TemplateController extends Controller
                 $template->save();
             }
         }
+
         if ($template->status === Status::DOWNLOADED) {
-            $template->status = Status::INSTALLED;
-            $template->save();
+            try {
+                TemplateManager::install($template);
+            } catch (TemplateException $e) {
+                $this->flashBag->add('error', $e->getMessage());
+            }
         }
 
         if ($template->status === Status::FAILED) {
@@ -206,7 +210,7 @@ class TemplateController extends Controller
 
         View::render('include/status.latte', [
             'status' => $template->status,
-            'url' => '/admin/template/'. $template->id.'/status',
+            'url' => '/admin/template/'.$template->id.'/status',
         ]);
     }
 

@@ -24,14 +24,14 @@ final readonly class ComposerRunner
     private function runComposer(string $command, string $package): void
     {
         $projectPath = Path::get('PROJECT_PATH');
-        $cache = $projectPath . 'cache';
-        $log = $projectPath . 'logs/composer.log';
+        $cache = $projectPath.'cache';
+        $log = $projectPath.'logs/composer.log';
 
         $cmd = sprintf(
             'cd %s && HOME=%s COMPOSER_HOME=%s composer %s %s >> %s 2>&1 < /dev/null &',
             escapeshellarg($projectPath),
             escapeshellarg($cache),
-            escapeshellarg($cache . '/composer'),
+            escapeshellarg($cache.'/composer'),
             $command,
             escapeshellarg($package),
             escapeshellarg($log),

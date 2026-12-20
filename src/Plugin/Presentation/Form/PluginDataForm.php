@@ -24,12 +24,12 @@ class PluginDataForm extends Form
             'url' => ['required', 'string', new UniqueRule([Plugin::class])],
             'license' => ['string'],
             'homepage' => ['string'],
-//            'keywords.*' => ['string'],
-//            'collection.*' => ['string'],
-//            'settings.*.name' => ['string'],
-//            'settings.*.info' => ['string'],
-//            'actions.*' => [],
-//            'dependencies.*' => ['string'],
+            //            'keywords.*' => ['string'],
+            //            'collection.*' => ['string'],
+            //            'settings.*.name' => ['string'],
+            //            'settings.*.info' => ['string'],
+            //            'actions.*' => [],
+            //            'dependencies.*' => ['string'],
         ];
     }
 }

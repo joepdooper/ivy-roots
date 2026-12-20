@@ -30,7 +30,7 @@ class PluginController extends Controller
     {
         parent::__construct();
         $this->plugin = new Plugin;
-        $this->composerRunner = new ComposerRunner();
+        $this->composerRunner = new ComposerRunner;
     }
 
     /**
@@ -94,6 +94,7 @@ class PluginController extends Controller
                 'error',
                 $exception->getMessage()
             );
+
             return;
         }
 
@@ -105,6 +106,7 @@ class PluginController extends Controller
                     $this->flashBag->add('error', $error[0]);
                 }
             }
+
             return;
         }
 
@@ -138,7 +140,7 @@ class PluginController extends Controller
 
         $plugin->fill($data);
 
-        if (!$plugin->isDirty()) {
+        if (! $plugin->isDirty()) {
             return;
         }
 
@@ -148,7 +150,7 @@ class PluginController extends Controller
 
         $this->flashBag->add(
             'success',
-            'Plugin ' . $plugin->name . ' updated successfully.'
+            'Plugin '.$plugin->name.' updated successfully.'
         );
     }
 
@@ -171,7 +173,7 @@ class PluginController extends Controller
             $this->flashBag->add(
                 'success',
                 Language::translate('plugin.uninstalled_successfully', [
-                    'plugin' => $plugin->name
+                    'plugin' => $plugin->name,
                 ])
             );
 
@@ -215,7 +217,7 @@ class PluginController extends Controller
 
         View::render('include/status.latte', [
             'status' => $plugin->status,
-            'url' => '/admin/plugin/'. $plugin->id.'/status',
+            'url' => '/admin/plugin/'.$plugin->id.'/status',
         ]);
     }
 }

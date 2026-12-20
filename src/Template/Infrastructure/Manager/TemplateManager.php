@@ -2,9 +2,12 @@
 
 namespace Ivy\Template\Infrastructure\Manager;
 
+use Exception;
 use Ivy\Shared\Core\Path;
+use Ivy\Shared\Domain\Enum\Status;
 use Ivy\Template\Application\Contracts\TemplateInterface;
 use Ivy\Template\Domain\Entity\Template;
+use Ivy\Template\Domain\Exception\TemplateException;
 use Ivy\User\Application\Service\AuthService;
 
 class TemplateManager
@@ -82,6 +85,61 @@ class TemplateManager
         }
     }
 
+    /**
+     * @throws TemplateException
+     */
+    public static function install(Template $template): void
+    {
+        $template->authorize('install');
+
+        if (! class_exists($template->interface)) {
+            throw new TemplateException("class {$template->interface} not found", $template->name);
+        }
+
+        $instance = new $template->interface;
+
+        if (! $instance instanceof TemplateInterface) {
+            throw new TemplateException("must implement {$template->interface}", $template->name);
+        }
+
+        try {
+            $instance->install();
+            $template->fill([
+                'status' => Status::INSTALLED,
+            ])->save();
+        } catch (Exception $exception) {
+            $template->update([
+                'status' => Status::FAILED,
+            ]);
+            throw new TemplateException($exception->getMessage(), $template->name);
+        }
+    }
+
+    /**
+     * @throws TemplateException
+     */
+    public static function uninstall(Template $template): void
+    {
+        $template->authorize('uninstall');
+
+        if (! class_exists($template->interface)) {
+            throw new TemplateException("class {$template->interface} not found", $template->name);
+        }
+
+        $instance = new $template->interface;
+
+        if (! $instance instanceof TemplateInterface) {
+            throw new TemplateException("must implement {$template->interface}", $template->name);
+        }
+
+        try {
+            $instance->uninstall();
+            $template->delete();
+        } catch (Exception $exception) {
+            throw new TemplateException($exception->getMessage(), $template->name);
+        }
+    }
+
     public static function file(string $filename): string
     {
         if (isset(self::$cache[$filename])) {
@@ -104,7 +162,9 @@ class TemplateManager
             $fullPath = $path.DIRECTORY_SEPARATOR.$filename;
 
             if (file_exists($fullPath)) {
-                return self::$cache[$filename] = $fullPath;
+                $realPath = self::resolveContainedPath($fullPath);
+
+                return self::$cache[$filename] = $realPath;
             }
         }
 
@@ -115,6 +175,25 @@ class TemplateManager
         }
 
         return self::$cache[$filename] = $filename;
+    }
+
+    /**
+     * Resolve a template file path and enforce real-path containment inside TEMPLATES_PATH.
+     *
+     * @throws Exception
+     */
+    private static function resolveContainedPath(string $fullPath): string
+    {
+        $realPath = realpath($fullPath);
+
+        if ($realPath === false || ! str_starts_with(
+            $realPath,
+            rtrim(Path::get('TEMPLATES_PATH'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR
+        )) {
+            throw new Exception('Invalid template file path: '.$fullPath);
+        }
+
+        return $realPath;
     }
 
     public static function asset(string $filename): string

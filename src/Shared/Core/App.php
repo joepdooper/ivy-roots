@@ -7,7 +7,6 @@ use Dotenv\Dotenv;
 use Illuminate\Container\Container;
 use Ivy\Plugin\Application\Contracts\PluginInterface;
 use Ivy\Plugin\Domain\Entity\Plugin;
-use Ivy\Plugin\Infrastructure\Registry\PluginRegistry;
 use Ivy\Setting\Domain\Entity\Info;
 use Ivy\Setting\Domain\Entity\Setting;
 use Ivy\Setting\Infrastructure\Registry\SettingRegistry;
@@ -18,6 +17,7 @@ use Ivy\Shared\Infrastructure\Manager\LanguageManager;
 use Ivy\Shared\Infrastructure\Manager\RouterManager;
 use Ivy\Shared\Infrastructure\Manager\SecurityManager;
 use Ivy\Shared\Infrastructure\Manager\SessionManager;
+use Ivy\Shared\Infrastructure\Registry\Registry;
 use Ivy\Shared\Infrastructure\Service\SortService;
 use Ivy\Shared\Presentation\Middleware\CsrfVerifier;
 use Ivy\Shared\Presentation\Middleware\MiddlewarePipeline;
@@ -30,7 +30,6 @@ use Ivy\Template\Presentation\View\Engine\LatteEngine;
 use Ivy\Template\Presentation\View\View;
 use Ivy\User\Application\Service\AuthService;
 use Ivy\User\Domain\Exception\AuthorizationException;
-use Random\RandomException;
 use Symfony\Component\HttpFoundation\Request;
 use Throwable;
 
@@ -106,7 +105,7 @@ class App
             }
         }
 
-        PluginRegistry::setActive($active);
+        Registry::setActive($active);
     }
 
     public function run(): void

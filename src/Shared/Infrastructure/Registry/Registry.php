@@ -1,8 +1,8 @@
 <?php
 
-namespace Ivy\Plugin\Infrastructure\Registry;
+namespace Ivy\Shared\Infrastructure\Registry;
 
-class PluginRegistry
+class Registry
 {
     /**
      * @var array<string, mixed>

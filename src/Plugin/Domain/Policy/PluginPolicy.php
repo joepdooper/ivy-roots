@@ -3,7 +3,6 @@
 namespace Ivy\Plugin\Domain\Policy;
 
 use Ivy\Plugin\Domain\Entity\Plugin;
-use Ivy\Plugin\Domain\Enum\PluginStatus;
 use Ivy\Shared\Base\Policy;
 
 class PluginPolicy extends Policy

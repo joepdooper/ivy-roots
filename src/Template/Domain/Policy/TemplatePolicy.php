@@ -24,7 +24,7 @@ class TemplatePolicy extends Policy
 
     public function uninstall(Template $template): bool
     {
-        if($this->canEditAsSuperAdmin() && !$template->active) {
+        if ($this->canEditAsSuperAdmin() && ! $template->active) {
             return true;
         }
 

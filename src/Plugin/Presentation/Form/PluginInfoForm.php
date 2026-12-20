@@ -31,8 +31,7 @@ class PluginInfoForm extends Form
     }
 }
 
-
-//"extra": {
+// "extra": {
 //    "ivy": {
 //        "name": "Demo Plugin",
 //      "directory": "demo",

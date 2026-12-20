@@ -57,6 +57,7 @@ class FileService
 
     /**
      * Check whether a file exists inside a directory.
+     *
      * @throws Exception
      */
     public static function exists(string $path, string $basePath): bool
@@ -71,9 +72,9 @@ class FileService
         $realPath = realpath($fullPath);
 
         if ($realPath === false || ! str_starts_with(
-                $realPath,
-                $basePath.DIRECTORY_SEPARATOR
-            )) {
+            $realPath,
+            $basePath.DIRECTORY_SEPARATOR
+        )) {
             throw new Exception('Invalid file path: '.$path);
         }
 

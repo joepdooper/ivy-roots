@@ -3,7 +3,6 @@
 namespace Ivy\Template\Presentation\View\Engine;
 
 use Carbon\Carbon;
-use Ivy\Plugin\Infrastructure\Registry\PluginRegistry;
 use Ivy\Setting\Domain\Entity\Info;
 use Ivy\Setting\Domain\Entity\Setting;
 use Ivy\Shared\Config\Environment;
@@ -12,6 +11,7 @@ use Ivy\Shared\Core\Path;
 use Ivy\Shared\Infrastructure\Manager\CsrfManager;
 use Ivy\Shared\Infrastructure\Manager\HookManager;
 use Ivy\Shared\Infrastructure\Manager\SecurityManager;
+use Ivy\Shared\Infrastructure\Registry\Registry;
 use Ivy\Template\Application\Contracts\ViewEngineInterface;
 use Ivy\Template\Infrastructure\Manager\AssetManager;
 use Ivy\Template\Infrastructure\Manager\TemplateManager;
@@ -98,7 +98,7 @@ class LatteEngine implements ViewEngineInterface
         $this->latte->addFunction('enabled', fn ($key) => Setting::stashGet($key)->bool ?? false
         );
 
-        $this->latte->addFunction('isPluginActive', fn (string $key): bool => PluginRegistry::isActive($key)
+        $this->latte->addFunction('isPluginActive', fn (string $key): bool => Registry::isActive($key)
         );
 
         $this->latte->addFunction('csrf', fn () => new Html('<input type="hidden" name="csrf_token" value="'.CsrfManager::token().'">')

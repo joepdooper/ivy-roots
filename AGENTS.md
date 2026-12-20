@@ -20,6 +20,12 @@ The `src/` directory contains several top-level modules. Each module has its own
 
 Read the relevant module instructions before modifying code in that module. Follow the existing architecture and conventions.
 
+## Shared Code
+
+- If logic can be shared across modules, put it in src/Shared/ (e.g. src/Shared/Infrastructure/Registry/Registry.php).
+- Otherwise, keep it in its own module.
+- Avoid duplication; prefer one shared implementation over per-module copies.
+
 ## Development Rules
 
 - Inspect existing implementations and callers before making changes.
