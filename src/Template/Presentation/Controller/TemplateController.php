@@ -144,7 +144,12 @@ class TemplateController extends Controller
 
         $template->save();
 
-        TemplateManager::init(true);
+        if (isset($data['active']) && $data['active']) {
+            TemplateManager::activate($template);
+        } else {
+            TemplateManager::init(true);
+        }
+
         new AssetPublisher()->publishTemplate();
 
         $this->flashBag->add(

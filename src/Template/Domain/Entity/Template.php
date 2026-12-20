@@ -37,6 +37,7 @@ class Template extends Entity
         'type',
         'url',
         'status',
+        'active',
     ];
 
     /** @var array<string, string> */

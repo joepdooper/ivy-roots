@@ -5,7 +5,7 @@ Purpose: Template behavior, entity structure, and security.
 Components:
 - Template entity: Shared\Base\Entity with policy support
 - TemplatePolicy: Authorization for template operations
-- TemplateManager: Selects active base/sub templates with precedence rules
+- TemplateManager: Selects active base/sub templates with precedence rules; activate() deactivates same-type templates
 - AssetManager: Tracks CSS, JS, module assets
 - AssetPublisher: Copies template dist/ output to public directory
 - ViewEngineInterface: Template engine contract

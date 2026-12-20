@@ -9,6 +9,7 @@ use Ivy\Template\Application\Contracts\TemplateInterface;
 use Ivy\Template\Domain\Entity\Template;
 use Ivy\Template\Domain\Exception\TemplateException;
 use Ivy\User\Application\Service\AuthService;
+use Ivy\User\Domain\Exception\AuthorizationException;
 
 class TemplateManager
 {
@@ -138,6 +139,24 @@ class TemplateManager
         } catch (Exception $exception) {
             throw new TemplateException($exception->getMessage(), $template->name);
         }
+    }
+
+    /**
+     * Activate this template and deactivate all other templates of the same type.
+     *
+     * @throws TemplateException|AuthorizationException
+     */
+    public static function activate(Template $template): void
+    {
+        $template->authorize('update');
+
+        Template::where('type', $template->type)
+            ->where('active', 1)
+            ->update(['active' => 0]);
+
+        $template->fill(['active' => 1])->save();
+
+        self::init(true);
     }
 
     public static function file(string $filename): string
