@@ -1,29 +1,17 @@
-## Shared Module - AGENTS.md
+# Shared Module
 
-### Purpose
-- Defines rules for shared components, base classes, and development practices
+Purpose: Shared components, base classes, and development practices.
 
-### Key Components
-- Shared\Base\Entity: Extends Eloquent Model with EntityBuilder and EntityCollection
-- Shared\Base\Controller: Resolves Symfony Request, creates AuthService, and Redirector
-- Shared\Base\Form: Combines defaultRules() with subclass rules and returns ValidationResult
-- Shared\Base\Policy: Exposes authentication and role-check helpers
+Components:
+- Shared\Base\Entity: Eloquent Model with EntityBuilder and EntityCollection
+- Shared\Base\Controller: Resolves Symfony Request, AuthService, Redirector
+- Shared\Base\Form: defaultRules() + subclass rules, returns ValidationResult
+- Shared\Base\Policy: Authentication and role-check helpers
 - HasPolicies: Resolves policy classes by naming convention
-- HasPagination, HasSearching, HasSorting: Eloquent local scopes with service dependencies
+- HasPagination, HasSearching, HasSorting: Eloquent local scopes
 
-### Base Classes and Traits
-- All Eloquent entities extend Shared\Base\Entity
-- EntityBuilder replaces Eloquent builder with custom behavior
-- HasPolicies enables policy-based authorization through entity policy classes
-- Search/sort columns are model-level allowlists with explicit $searchable and $sortable
+Entities extend Shared\Base\Entity. Search/sort columns are model-level allowlists.
 
-### Security Rules
-- All request values, plugin metadata, package names, filenames, and external responses are treated as untrusted
-- All inputs are validated through dedicated form classes
-- CSRF handling and request normalization are preserved in middleware pipeline
-- Output escaping follows template engine conventions
+Security: Treat all request values, metadata, package names, filenames, external responses as untrusted. Validate through form classes. CSRF and request normalization preserved in middleware.
 
-### Development Practices
-- Changes to shared components must verify active execution paths
-- Preserve existing layer boundaries and naming conventions
-- Avoid introducing new abstractions when existing managers, services, or contracts already own the behavior
+Practices: Verify active execution paths. Preserve layer boundaries and naming conventions. No duplicate abstractions.

@@ -1,28 +1,15 @@
-## User Module - AGENTS.md
+# User Module
 
-### Purpose
-- Defines rules for user authentication, entity structure, and security
+Purpose: User authentication, entity structure, and security.
 
-### Key Components
+Components:
 - User and Profile entities: Eloquent models with role-based access
 - AuthService: Bridges Delight Auth to Eloquent User and Profile entities
-- UserPolicy: Authorization policy for user operations
-- Role checks: Editor, admin, and super-admin roles
-- Custom validation rules: Implemented in form classes
+- UserPolicy: Authorization for user operations
+- Roles: Editor, admin, super-admin
 
-### Entity Structure
-- User and Profile entities use $fillable with explicit mass-assignment fields
-- Role checks are implemented through AuthService
-- All user input is validated through dedicated form classes
+Entity: $fillable mass-assignment fields. Role checks via AuthService. Input validated through form classes.
 
-### Security Rules
-- All request values and user inputs are treated as untrusted
-- Authentication is provided by Delight Auth with PDO connection
-- Entity policies extend Shared\Base\Policy with role-based authorization
-- No commented-out logic should be assumed as active behavior
-- Preserve the distinction between Delight Auth operations and Eloquent persistence
+Security: Treat all request values and user inputs as untrusted. Authentication via Delight Auth with PDO. Entity policies extend Shared\Base\Policy with role-based authorization.
 
-### Development Practices
-- Changes to user authentication must verify active execution paths
-- Preserve existing layer boundaries and naming conventions
-- Avoid introducing new abstractions when existing managers, services, or contracts already own the behavior
+Practices: Verify active execution paths. Preserve layer boundaries and naming conventions. Preserve Delight Auth/Eloquent persistence distinction. No duplicate abstractions.
