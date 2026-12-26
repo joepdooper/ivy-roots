@@ -19,10 +19,11 @@ use Throwable;
  */
 abstract class PackageController extends Controller
 {
-    /** @var Entity */
-    protected $entity;
+    protected Entity $entity;
 
     protected ComposerRunner $composerRunner;
+
+    protected const int MAX_ATTEMPTS = 10;
 
     public function __construct()
     {
@@ -86,13 +87,8 @@ abstract class PackageController extends Controller
             '/user/logout',
         ];
 
-        foreach ($publicPaths as $publicPath) {
-            if (str_starts_with($path, $publicPath)) {
-                return true;
-            }
-        }
+        return array_any($publicPaths, fn ($publicPath) => str_starts_with($path, $publicPath));
 
-        return false;
     }
 
     public function index(): void
@@ -217,6 +213,9 @@ abstract class PackageController extends Controller
         $this->redirect($this->getIndexRedirectPath());
     }
 
+    /**
+     * @throws Throwable
+     */
     public function status(Entity|int $entity): void
     {
         if (is_int($entity)) {
@@ -224,39 +223,57 @@ abstract class PackageController extends Controller
             $entity = $entityClass::find($entity);
         }
 
-        if ($entity->status === Status::DOWNLOADING) {
-            if (FileService::exists(
-                $entity->url.DIRECTORY_SEPARATOR.'composer.json',
-                Path::get($this->getPathConstant())
-            )) {
-                $entity->status = Status::DOWNLOADED;
-                $entity->save();
-            }
-        }
+        $entity->attempts = ($entity->attempts ?? 0) + 1;
+        $entity->save();
 
-        if ($entity->status === Status::DOWNLOADED) {
-            try {
-                $managerClass = $this->getManagerClass();
-                $managerClass::install($entity);
-            } catch (Throwable $e) {
-                $exceptionClass = $this->getExceptionClass();
-                if ($e instanceof $exceptionClass) {
-                    $this->flashBag->add('error', $e->getMessage());
-                } else {
-                    throw $e;
+        if ($entity->attempts < self::MAX_ATTEMPTS) {
+            if ($entity->status === Status::DOWNLOADING) {
+                if (FileService::exists(
+                    $entity->url.DIRECTORY_SEPARATOR.'composer.json',
+                    Path::get($this->getPathConstant())
+                )) {
+                    $entity->status = Status::DOWNLOADED;
+                    $entity->save();
                 }
             }
-        }
 
-        if ($entity->status === Status::FAILED) {
+            if ($entity->status === Status::DOWNLOADED) {
+                try {
+                    $this->checkCompatibility($entity);
+
+                    $managerClass = $this->getManagerClass();
+                    $managerClass::install($entity);
+                } catch (Throwable $e) {
+                    $exceptionClass = $this->getExceptionClass();
+                    if ($e instanceof $exceptionClass) {
+                        $this->flashBag->add('error', $e->getMessage());
+                    } else {
+                        throw $e;
+                    }
+                }
+            }
+
+            if ($entity->status === Status::FAILED) {
+                $this->redirect($this->getCatalogRedirectPath());
+            } else {
+                View::render('include/status.latte', [
+                    'status' => $entity->status,
+                    'url' => $this->getStatusUrl($entity),
+                ]);
+            }
+        } else {
+            $entity->status = Status::FAILED;
+            $entity->save();
             $this->redirect($this->getCatalogRedirectPath());
         }
-
-        View::render('include/status.latte', [
-            'status' => $entity->status,
-            'url' => $this->getStatusUrl($entity),
-        ]);
     }
+
+    /**
+     * Verify the package is compatible with Ivy before installation.
+     *
+     * @throws Throwable
+     */
+    abstract protected function checkCompatibility(Entity $entity): void;
 
     /**
      * Hook called after an entity is updated.

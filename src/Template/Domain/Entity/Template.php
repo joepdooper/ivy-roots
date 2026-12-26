@@ -22,6 +22,7 @@ use Ivy\Shared\Traits\Stash;
  * @property string $url
  * @property Status $status
  * @property bool $active
+ * @property int $attempts
  */
 class Template extends Entity
 {
@@ -38,11 +39,13 @@ class Template extends Entity
         'url',
         'status',
         'active',
+        'attempts',
     ];
 
     /** @var array<string, string> */
     protected $casts = [
         'status' => Status::class,
+        'attempts' => 'integer',
     ];
 
     /** @var array<int, string> */

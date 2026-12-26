@@ -3,8 +3,10 @@
 namespace Ivy\Template\Presentation\Controller;
 
 use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Domain\Enum\Status;
 use Ivy\Shared\Presentation\Controller\PackageController;
 use Ivy\Template\Application\Asset\AssetPublisher;
+use Ivy\Template\Application\Contracts\TemplateInterface;
 use Ivy\Template\Domain\Entity\Template;
 use Ivy\Template\Domain\Exception\TemplateException;
 use Ivy\Template\Infrastructure\Manager\TemplateManager;
@@ -63,6 +65,27 @@ class TemplateController extends PackageController
     protected function getIndexVariableName(): string
     {
         return 'templates';
+    }
+
+    protected function checkCompatibility(Entity $entity): void
+    {
+        if (! $entity instanceof Template) {
+            return;
+        }
+
+        if (! isset($entity->interface) || ! class_exists($entity->interface)) {
+            $entity->status = Status::FAILED;
+            $entity->save();
+            throw new TemplateException("class {$entity->interface} not found", $entity->name);
+        }
+
+        $instance = new $entity->interface;
+
+        if (! $instance instanceof TemplateInterface) {
+            $entity->status = Status::FAILED;
+            $entity->save();
+            throw new TemplateException('must implement '.TemplateInterface::class, $entity->name);
+        }
     }
 
     protected function afterUpdate(Entity $entity, mixed $data): void
