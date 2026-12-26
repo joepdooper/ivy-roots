@@ -23,17 +23,15 @@ final class PackagistClient
             ->concat(Template::all())
             ->keyBy('package');
 
-        $query['type'] = $type;
-
-        if (isset($validated->data['page']) && isset($validated->data['per_page'])) {
-            $query = [
-                'page' => max(1, $validated->data['page']),
-                'per_page' => max(1, $validated->data['per_page']),
-            ];
-        }
+        $query['type'] = 'ivy-'.$type;
 
         if (isset($validated->data['search']) && trim($validated->data['search']) !== '') {
             $query['q'] = trim($validated->data['search']);
+        }
+
+        if (isset($validated->data['page']) && isset($validated->data['per_page'])) {
+            $query['page'] = max(1, $validated->data['page']);
+            $query['per_page'] = max(1, $validated->data['per_page']);
         }
 
         $listUrl = 'https://packagist.org/search.json?'.http_build_query($query);
@@ -68,7 +66,13 @@ final class PackagistClient
             }
 
             $versions = $meta['packages'][$packageName];
-            if (! is_array($versions)) {
+            if (! is_array($versions) || empty($versions)) {
+                continue;
+            }
+
+            // Only expose packages that are actually for Ivy (ivy-plugin / ivy-template).
+            $packageType = $versions[0]['type'] ?? null;
+            if ($packageType !== 'ivy-'.$type) {
                 continue;
             }
 
@@ -87,6 +91,8 @@ final class PackagistClient
             ];
         }
 
+        // Packagist filters by composer 'type' server-side, so its total reflects
+        // the ivy packages. The client-side type check below is defense-in-depth.
         $total = (int) ($namesData['total'] ?? 0);
 
         $p['pagination'] = new PaginationState(
