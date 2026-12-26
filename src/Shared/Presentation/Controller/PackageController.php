@@ -23,7 +23,7 @@ abstract class PackageController extends Controller
 
     protected ComposerRunner $composerRunner;
 
-    protected const int MAX_ATTEMPTS = 10;
+    protected const int MAX_ATTEMPTS = 60;
 
     public function __construct()
     {
@@ -264,6 +264,10 @@ abstract class PackageController extends Controller
         } else {
             $entity->status = Status::FAILED;
             $entity->save();
+            $this->flashBag->add(
+                'error',
+                "Installation of {$entity->name} failed after ".self::MAX_ATTEMPTS.' attempts. The download may still be in progress.'
+            );
             $this->redirect($this->getCatalogRedirectPath());
         }
     }
