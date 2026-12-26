@@ -2,18 +2,13 @@
 
 namespace Ivy\Template\Infrastructure\Metadata;
 
-use Exception;
+use Ivy\Shared\Infrastructure\Metadata\PackageInfoLoader;
 use Ivy\Template\Infrastructure\Service\TemplateService;
 
-class TemplateInfoLoader
+class TemplateInfoLoader extends PackageInfoLoader
 {
-    /**
-     * @return array<string, mixed>|null
-     *
-     * @throws Exception
-     */
-    public function load(string $url): ?array
+    protected static function getServiceClass(): string
     {
-        return TemplateService::parseJson($url.DIRECTORY_SEPARATOR.'composer.json');
+        return TemplateService::class;
     }
 }

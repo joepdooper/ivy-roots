@@ -2,231 +2,77 @@
 
 namespace Ivy\Template\Presentation\Controller;
 
-use Ivy\Setting\Domain\Entity\Setting;
-use Ivy\Shared\Base\Controller;
-use Ivy\Shared\Core\Language;
-use Ivy\Shared\Core\Path;
-use Ivy\Shared\Domain\Enum\Status;
-use Ivy\Shared\Infrastructure\Composer\ComposerRunner;
-use Ivy\Shared\Infrastructure\Composer\PackagistClient;
-use Ivy\Shared\Infrastructure\Service\FileService;
+use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Presentation\Controller\PackageController;
 use Ivy\Template\Application\Asset\AssetPublisher;
 use Ivy\Template\Domain\Entity\Template;
 use Ivy\Template\Domain\Exception\TemplateException;
 use Ivy\Template\Infrastructure\Manager\TemplateManager;
 use Ivy\Template\Presentation\Form\TemplateDataForm;
-use Ivy\Template\Presentation\Form\TemplateForm;
-use Ivy\Template\Presentation\View\View;
-use Ivy\User\Domain\Exception\AuthorizationException;
-use Throwable;
 
-class TemplateController extends Controller
+class TemplateController extends PackageController
 {
-    protected Template $template;
-
-    protected TemplateForm $templateForm;
-
-    private ComposerRunner $composerRunner;
-
-    public function __construct()
+    protected function createEntity(): Entity
     {
-        parent::__construct();
-        $this->template = new Template;
-        $this->templateForm = new TemplateForm;
-        $this->composerRunner = new ComposerRunner;
-    }
-
-    public function before(): void
-    {
-        if (! $this->authService->isLoggedIn() && Setting::stashGet('private')->bool) {
-
-            if (! $this->isAlwaysPublicPath(Path::get('CURRENT_PAGE'))) {
-                $this->redirect('user/login');
-            }
-        }
+        return new Template;
     }
 
     /**
-     * @throws AuthorizationException
+     * @return class-string<Template>
      */
-    public function index(): void
+    protected function getEntityClass(): string
     {
-        $this->template->authorize('index');
-
-        $templates = Template::search($this->request)
-            ->sort($this->request, 'name')
-            ->pages($this->request)
-            ->get();
-
-        View::render('admin/template.latte', [
-            'templates' => $templates,
-        ]);
+        return Template::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function catalog(): void
+    protected function getManagerClass(): string
     {
-        $this->template->authorize('index');
-
-        $packagist = PackagistClient::getCatalog('ivy-template', $this->request);
-
-        View::render('admin/template.catalog.latte', [
-            'catalog' => $packagist['catalog'],
-            'pagination' => $packagist['pagination'],
-        ]);
+        return TemplateManager::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function add(): void
+    protected function getPathConstant(): string
     {
-        $this->template->authorize('install');
-
-        $package = $this->request->request->get('package');
-
-        try {
-            $data = PackagistClient::getPackageData((string) $package);
-        } catch (\Exception $exception) {
-            $this->flashBag->add(
-                'error',
-                $exception->getMessage()
-            );
-
-            return;
-        }
-
-        $result = (new TemplateDataForm)->validate($data);
-
-        if (! $result->valid) {
-            foreach ($result->errors as $error) {
-                if (is_array($error)) {
-                    $this->flashBag->add('error', $error[0]);
-                }
-            }
-
-            return;
-        }
-
-        $template = Template::firstOrCreate(
-            ['package' => $package],
-            [
-                ...$result->data,
-                'status' => Status::DOWNLOADING,
-            ]
-        );
-
-        $this->composerRunner->require((string) $package);
-
-        $this->flashBag->add(
-            'success',
-            Language::translate('template.added_successfully', ['template' => $template->name])
-        );
-
-        $this->redirect('admin/template/catalog');
+        return 'TEMPLATES_PATH';
     }
 
-    public function update(Template|int $template, mixed $data): void
+    protected function getExceptionClass(): string
     {
-        if (is_int($template)) {
-            $template = Template::find($template);
-        }
+        return TemplateException::class;
+    }
 
-        $template->fill($data);
+    protected function getPackageType(): string
+    {
+        return 'template';
+    }
 
-        if (! $template->isDirty()) {
-            return;
-        }
+    protected function getDataFormClass(): string
+    {
+        return TemplateDataForm::class;
+    }
 
-        $template->authorize('update');
+    protected function getIndexView(): string
+    {
+        return 'admin/template.latte';
+    }
 
-        $template->save();
+    protected function getCatalogView(): string
+    {
+        return 'admin/template.catalog.latte';
+    }
 
-        if (isset($data['active']) && $data['active']) {
-            TemplateManager::activate($template);
+    protected function getIndexVariableName(): string
+    {
+        return 'templates';
+    }
+
+    protected function afterUpdate(Entity $entity, mixed $data): void
+    {
+        if ($entity instanceof Template && isset($data['active']) && $data['active']) {
+            TemplateManager::activate($entity);
         } else {
             TemplateManager::init(true);
         }
 
         new AssetPublisher()->publishTemplate();
-
-        $this->flashBag->add(
-            'success',
-            $template->type.'-template updated successfully.'
-        );
-    }
-
-    public function delete(Template|int $template): void
-    {
-        if (is_int($template)) {
-            $template = Template::find($template);
-        }
-
-        $template->authorize('uninstall');
-
-        try {
-            $this->composerRunner->remove($template->package);
-
-            TemplateManager::uninstall($template);
-
-            $this->flashBag->add(
-                'success',
-                Language::translate('template.uninstalled_successfully', [
-                    'template' => $template->name,
-                ])
-            );
-
-        } catch (Throwable $e) {
-            $this->flashBag->add(
-                'error',
-                $e->getMessage(),
-            );
-        }
-
-        $this->redirect('admin/template');
-    }
-
-    public function status(Template|int $template): void
-    {
-        if (is_int($template)) {
-            $template = Template::find($template);
-        }
-
-        if ($template->status === Status::DOWNLOADING) {
-            if (FileService::exists($template->url.DIRECTORY_SEPARATOR.'composer.json', Path::get('TEMPLATES_PATH'))) {
-                $template->status = Status::DOWNLOADED;
-                $template->save();
-            }
-        }
-
-        if ($template->status === Status::DOWNLOADED) {
-            try {
-                TemplateManager::install($template);
-            } catch (TemplateException $e) {
-                $this->flashBag->add('error', $e->getMessage());
-            }
-        }
-
-        if ($template->status === Status::FAILED) {
-            $this->redirect('admin/template/catalog');
-        }
-
-        View::render('include/status.latte', [
-            'status' => $template->status,
-            'url' => '/admin/template/'.$template->id.'/status',
-        ]);
-    }
-
-    private function isAlwaysPublicPath(string $current): bool
-    {
-        $allowed = [
-            Path::get('PUBLIC_URL').'user/login',
-            Path::get('PUBLIC_URL').'user/reset',
-            Path::get('PUBLIC_URL').'user/register',
-        ];
-
-        return array_any($allowed, fn ($prefix) => $current === $prefix || str_starts_with($current, $prefix.'/'));
     }
 }

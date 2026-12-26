@@ -2,165 +2,59 @@
 
 namespace Ivy\Setting\Presentation\Controller;
 
-use Ivy\Plugin\Domain\Entity\Plugin;
 use Ivy\Setting\Domain\Entity\Setting;
 use Ivy\Setting\Presentation\Form\SettingForm;
-use Ivy\Shared\Base\Controller;
-use Ivy\Template\Presentation\View\View;
-use Ivy\User\Domain\Exception\AuthorizationException;
+use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Base\Form;
+use Ivy\Shared\Presentation\Controller\CrudController;
 
-class SettingController extends Controller
+class SettingController extends CrudController
 {
-    private Setting $setting;
-
-    private SettingForm $settingForm;
-
-    public function __construct()
+    protected function createEntity(): Entity
     {
-        parent::__construct();
-        $this->setting = new Setting;
-        $this->settingForm = new SettingForm;
+        return new Setting;
     }
 
     /**
-     * @throws AuthorizationException
+     * @return class-string<Setting>
      */
-    public function index(?string $url = null): void
+    protected function getEntityClass(): string
     {
-        $this->setting->authorize('index');
-
-        $plugin_id = $url
-            ? Plugin::where('url', $url)->value('id')
-            : null;
-
-        $settings = Setting::where('plugin_id', $plugin_id)->get();
-
-        View::render('admin/setting.latte', ['settings' => $settings]);
+        return Setting::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function add(mixed $data): void
+    protected function createForm(): Form
     {
-        $setting = new Setting;
-
-        $setting->authorize('add');
-
-        $setting->fill($data)->save();
-
-        $this->flashBag->add(
-            'success',
-            'Setting '.$setting->name.' added successfully.'
-        );
+        return new SettingForm;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function update(Setting|int $setting, mixed $data): void
+    protected function getRequestKey(): string
     {
-        if (is_int($setting)) {
-            $setting = Setting::find($setting);
-        }
-
-        $setting->fill($data);
-
-        if (! $setting->isDirty()) {
-            return;
-        }
-
-        $setting->authorize('update');
-
-        $setting->save();
-
-        $this->flashBag->add(
-            'success',
-            'Setting '.$setting->name.' updated successfully.'
-        );
+        return 'setting';
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function delete(Setting|int $setting): void
+    protected function getIndexRoute(): string
     {
-        if (is_int($setting)) {
-            $setting = Setting::find($setting);
-        }
-
-        $setting->authorize('delete');
-
-        $setting->delete();
-
-        $this->flashBag->add(
-            'success',
-            'Setting '.$setting->name.' deleted successfully.'
-        );
+        return 'admin/setting';
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function sync(): void
+    protected function getIndexView(): string
     {
-        $this->setting->authorize('sync');
-
-        $errors = $old = [];
-
-        foreach ($this->request->request->all('setting') as $index => $data) {
-
-            if (empty($data['name']) && ! isset($data['id'])) {
-                continue;
-            }
-
-            $result = $this->settingForm->validate($data);
-
-            if ($result->valid) {
-
-                if (empty($result->data['id'])) {
-                    $this->add($result->data);
-
-                } elseif (isset($data['delete'])) {
-                    $this->delete($result->data['id']);
-
-                } else {
-                    $this->update($result->data['id'], $result->data);
-                }
-
-            } else {
-                $errors[$index] = $result->errors;
-                $old[$index] = $result->old;
-            }
-        }
-
-        if (! empty($errors)) {
-            $this->flashBag->set('errors', $errors);
-            $this->flashBag->set('old', $old);
-        }
-
-        $this->redirect('admin/setting');
+        return 'admin/setting.latte';
     }
 
-    protected function resolveRefererContext(): ?string
+    protected function getIndexVariableName(): string
     {
-        $refererPath = $this->getRefererPath();
+        return 'settings';
+    }
 
-        if ($refererPath != 'admin/setting') {
+    protected function getEntityName(): string
+    {
+        return 'Setting';
+    }
 
-            $segments = explode('/', (string) $refererPath);
-
-            if ($segments[0] === 'plugin') {
-                $id = Plugin::query()
-                    ->where('url', $segments[1])
-                    ->value('id');
-
-                if ($id !== null) {
-                    $this->setting->plugin_id = (int) $id;
-                }
-            }
-        }
-
-        return $refererPath;
+    protected function shouldSkipSyncRow(array $data): bool
+    {
+        return empty($data['name']) && ! isset($data['id']);
     }
 }

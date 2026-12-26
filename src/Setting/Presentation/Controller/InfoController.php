@@ -2,162 +2,54 @@
 
 namespace Ivy\Setting\Presentation\Controller;
 
-use Ivy\Plugin\Domain\Entity\Plugin;
 use Ivy\Setting\Domain\Entity\Info;
 use Ivy\Setting\Presentation\Form\InfoForm;
-use Ivy\Shared\Base\Controller;
-use Ivy\Template\Presentation\View\View;
-use Ivy\User\Domain\Exception\AuthorizationException;
+use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Base\Form;
+use Ivy\Shared\Presentation\Controller\CrudController;
 
-class InfoController extends Controller
+class InfoController extends CrudController
 {
-    private Info $info;
-
-    private InfoForm $infoForm;
-
-    public function __construct()
+    protected function createEntity(): Entity
     {
-        parent::__construct();
-        $this->info = new Info;
-        $this->infoForm = new InfoForm;
+        return new Info;
     }
 
     /**
-     * @throws AuthorizationException
+     * @return class-string<Info>
      */
-    public function index(?int $id = null): void
+    protected function getEntityClass(): string
     {
-        $this->info->authorize('index');
-
-        $plugin_id = $id
-            ? Plugin::where('url', $id)->value('id')
-            : null;
-
-        $infos = Info::where('plugin_id', $plugin_id)->get();
-
-        View::render('admin/info.latte', ['infos' => $infos]);
+        return Info::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function add(mixed $data): void
+    protected function createForm(): Form
     {
-        $info = new Info;
-
-        $info->authorize('add');
-
-        $info->fill($data)->save();
-
-        $this->flashBag->add('success', 'Info '.$info->name.' added successfully.');
+        return new InfoForm;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function update(Info|int $info, mixed $data): void
+    protected function getRequestKey(): string
     {
-        if (is_int($info)) {
-            $info = Info::find($info);
-        }
-
-        $info->fill($data);
-
-        if (! $info->isDirty()) {
-            return;
-        }
-
-        $info->authorize('update');
-
-        $info->save();
-
-        $this->flashBag->add(
-            'success',
-            'Info '.$info->name.' updated successfully.'
-        );
+        return 'info';
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function delete(Info|int $info): void
+    protected function getIndexRoute(): string
     {
-        if (is_int($info)) {
-            $info = Info::find($info);
-        }
-
-        $info->authorize('delete');
-
-        $info->delete();
-
-        $this->flashBag->add(
-            'success',
-            'Info '.$info->name.' deleted successfully.'
-        );
+        return 'admin/info';
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function sync(): void
+    protected function getIndexView(): string
     {
-        $this->info->authorize('sync');
-
-        $errors = $old = [];
-
-        foreach ($this->request->request->all('info') as $index => $data) {
-
-            if (empty($data['name'])) {
-                continue;
-            }
-
-            $result = $this->infoForm->validate($data);
-
-            if ($result->valid) {
-
-                if (empty($result->data['id'])) {
-                    $this->add($result->data);
-
-                } elseif (isset($data['delete'])) {
-                    $this->delete($result->data['id']);
-
-                } else {
-                    $this->update($result->data['id'], $result->data);
-                }
-
-            } else {
-                $errors[$index] = $result->errors;
-                $old[$index] = $result->old;
-            }
-        }
-
-        if (! empty($errors)) {
-            $this->flashBag->set('errors', $errors);
-            $this->flashBag->set('old', $old);
-        }
-
-        $this->redirect('admin/info');
+        return 'admin/info.latte';
     }
 
-    protected function resolveRefererContext(): ?string
+    protected function getIndexVariableName(): string
     {
-        $refererPath = $this->getRefererPath();
+        return 'infos';
+    }
 
-        if ($refererPath != 'admin/info') {
-
-            $segments = explode('/', (string) $refererPath);
-
-            if ($segments[0] === 'plugin') {
-                $id = Plugin::query()
-                    ->where('url', $segments[1])
-                    ->value('id');
-
-                if ($id !== null) {
-                    $this->info->plugin_id = (int) $id;
-                }
-            }
-        }
-
-        return $refererPath;
+    protected function getEntityName(): string
+    {
+        return 'Info';
     }
 }

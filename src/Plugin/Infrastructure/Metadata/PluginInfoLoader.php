@@ -2,18 +2,13 @@
 
 namespace Ivy\Plugin\Infrastructure\Metadata;
 
-use Exception;
 use Ivy\Plugin\Infrastructure\Service\PluginService;
+use Ivy\Shared\Infrastructure\Metadata\PackageInfoLoader;
 
-class PluginInfoLoader
+class PluginInfoLoader extends PackageInfoLoader
 {
-    /**
-     * @return array<string, mixed>|null
-     *
-     * @throws Exception
-     */
-    public function load(string $url): ?array
+    protected static function getServiceClass(): string
     {
-        return PluginService::parseJson($url.DIRECTORY_SEPARATOR.'composer.json');
+        return PluginService::class;
     }
 }

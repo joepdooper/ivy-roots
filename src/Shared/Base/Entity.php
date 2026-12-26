@@ -28,6 +28,10 @@ use Symfony\Component\HttpFoundation\Request;
  * @method static static firstOrCreate(array<string, mixed> $attributes, array<string, mixed> $values = [])
  * @method static static get()
  * @method static EntityCollection<static> all()
+ * @method void authorize(string $action)
+ * @method bool policy(string $action)
+ *
+ * @property int $id
  */
 abstract class Entity extends Model
 {

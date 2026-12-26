@@ -2,222 +2,70 @@
 
 namespace Ivy\Plugin\Presentation\Controller;
 
-use Exception;
-use Illuminate\Contracts\Container\BindingResolutionException;
 use Ivy\Plugin\Domain\Entity\Plugin;
 use Ivy\Plugin\Domain\Exception\PluginException;
 use Ivy\Plugin\Infrastructure\Manager\PluginManager;
 use Ivy\Plugin\Presentation\Form\PluginDataForm;
-use Ivy\Shared\Base\Controller;
-use Ivy\Shared\Core\Language;
-use Ivy\Shared\Core\Path;
-use Ivy\Shared\Domain\Enum\Status;
-use Ivy\Shared\Infrastructure\Composer\ComposerRunner;
-use Ivy\Shared\Infrastructure\Composer\PackagistClient;
-use Ivy\Shared\Infrastructure\Service\FileService;
-use Ivy\Template\Presentation\View\View;
-use Ivy\User\Domain\Exception\AuthorizationException;
-use ReflectionException;
-use Throwable;
+use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Presentation\Controller\PackageController;
 
-class PluginController extends Controller
+class PluginController extends PackageController
 {
-    private Plugin $plugin;
-
-    private ComposerRunner $composerRunner;
-
-    public function __construct()
+    protected function createEntity(): Entity
     {
-        parent::__construct();
-        $this->plugin = new Plugin;
-        $this->composerRunner = new ComposerRunner;
+        return new Plugin;
     }
 
     /**
-     * @throws ReflectionException
-     * @throws AuthorizationException
-     * @throws BindingResolutionException
+     * @return class-string<Plugin>
      */
-    public function before(): void
+    protected function getEntityClass(): string
     {
-        if (! $this->authService->isLoggedIn()) {
-            $this->redirect('user/login');
-        }
-        $this->plugin->authorize('index');
+        return Plugin::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function index(): void
+    protected function getManagerClass(): string
     {
-        $this->plugin->authorize('index');
-
-        $plugins = Plugin::search($this->request)
-            ->sort($this->request, 'name')
-            ->pages($this->request)
-            ->get();
-
-        View::render('admin/plugin.latte', [
-            'plugins' => $plugins,
-        ]);
+        return PluginManager::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function catalog(): void
+    protected function getPathConstant(): string
     {
-        $this->plugin->authorize('index');
-
-        $packagist = PackagistClient::getCatalog('ivy-plugin', $this->request);
-
-        View::render('admin/plugin.catalog.latte', [
-            'catalog' => $packagist['catalog'],
-            'pagination' => $packagist['pagination'],
-        ]);
+        return 'PLUGINS_PATH';
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function add(): void
+    protected function getExceptionClass(): string
     {
-        $this->plugin->authorize('install');
-
-        $package = $this->request->request->get('package');
-
-        try {
-            $data = PackagistClient::getPackageData((string) $package);
-        } catch (Exception $exception) {
-            $this->flashBag->add(
-                'error',
-                $exception->getMessage()
-            );
-
-            return;
-        }
-
-        $result = (new PluginDataForm)->validate($data);
-
-        if (! $result->valid) {
-            foreach ($result->errors as $error) {
-                if (is_array($error)) {
-                    $this->flashBag->add('error', $error[0]);
-                }
-            }
-
-            return;
-        }
-
-        $plugin = Plugin::firstOrCreate(
-            ['package' => $package],
-            [
-                ...$result->data,
-                'status' => Status::DOWNLOADING,
-            ]
-        );
-
-        $this->composerRunner->require((string) $package);
-
-        $this->flashBag->add(
-            'success',
-            Language::translate('plugin.added_successfully', ['plugin' => $plugin->name])
-        );
-
-        $this->redirect('admin/plugin/catalog');
+        return PluginException::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     */
-    public function update(Plugin|int $plugin, mixed $data): void
+    protected function getPackageType(): string
     {
-
-        if (is_int($plugin)) {
-            $plugin = Plugin::find($plugin);
-        }
-
-        $plugin->fill($data);
-
-        if (! $plugin->isDirty()) {
-            return;
-        }
-
-        $plugin->authorize('update');
-
-        $plugin->save();
-
-        $this->flashBag->add(
-            'success',
-            'Plugin '.$plugin->name.' updated successfully.'
-        );
+        return 'plugin';
     }
 
-    /**
-     * @throws Exception
-     */
-    public function delete(Plugin|int $plugin): void
+    protected function getDataFormClass(): string
     {
-        if (is_int($plugin)) {
-            $plugin = Plugin::find($plugin);
-        }
-
-        $plugin->authorize('uninstall');
-
-        try {
-            $this->composerRunner->remove($plugin->package);
-
-            PluginManager::uninstall($plugin);
-
-            $this->flashBag->add(
-                'success',
-                Language::translate('plugin.uninstalled_successfully', [
-                    'plugin' => $plugin->name,
-                ])
-            );
-
-        } catch (Throwable $e) {
-            $this->flashBag->add(
-                'error',
-                $e->getMessage(),
-            );
-        }
-
-        $this->redirect('admin/plugin');
+        return PluginDataForm::class;
     }
 
-    /**
-     * @throws AuthorizationException
-     * @throws Exception
-     */
-    public function status(Plugin|int $plugin): void
+    protected function getIndexView(): string
     {
-        if (is_int($plugin)) {
-            $plugin = Plugin::find($plugin);
-        }
+        return 'admin/plugin.latte';
+    }
 
-        if ($plugin->status === Status::DOWNLOADING) {
-            if (FileService::exists($plugin->url.DIRECTORY_SEPARATOR.'composer.json', Path::get('PLUGINS_PATH'))) {
-                $plugin->status = Status::DOWNLOADED;
-                $plugin->save();
-            }
-        }
-        if ($plugin->status === Status::DOWNLOADED) {
-            try {
-                PluginManager::install($plugin);
-            } catch (PluginException $e) {
-                $this->flashBag->add('error', $e->getMessage());
-            }
-        }
+    protected function getCatalogView(): string
+    {
+        return 'admin/plugin.catalog.latte';
+    }
 
-        if ($plugin->status === Status::FAILED) {
-            $this->redirect('admin/plugin/catalog');
-        }
+    protected function getIndexVariableName(): string
+    {
+        return 'plugins';
+    }
 
-        View::render('include/status.latte', [
-            'status' => $plugin->status,
-            'url' => '/admin/plugin/'.$plugin->id.'/status',
-        ]);
+    protected function afterUpdate(Entity $entity, mixed $data): void
+    {
+        // Plugin-specific post-update behavior (none beyond base save).
     }
 }
