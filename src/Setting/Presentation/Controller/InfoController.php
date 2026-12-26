@@ -35,7 +35,7 @@ class InfoController extends CrudController
 
     protected function getIndexRoute(): string
     {
-        return 'admin/info';
+        return 'admin/infos';
     }
 
     protected function getIndexView(): string

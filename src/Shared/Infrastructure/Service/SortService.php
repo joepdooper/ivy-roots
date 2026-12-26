@@ -12,7 +12,7 @@ class SortService
     use ResolvesRequestInput;
 
     public function __construct(
-        private RelationPathService $relationPathService
+        private readonly RelationPathService $relationPathService
     ) {}
 
     /**

@@ -13,7 +13,7 @@ class FileService
     protected array $files = [];
 
     /**
-     * @param  File|File[]  ...$files
+     * @param File|array ...$files
      * @return $this
      */
     public function add(File|array ...$files): static

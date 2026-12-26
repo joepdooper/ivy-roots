@@ -20,8 +20,9 @@ final class PackagistClient
         $validated = $request ? (new FilterPackagistRequestForm)->validate($request->query->all()) : null;
 
         $modelsByPackage = Plugin::all()
-            ->concat(Template::all())
-            ->keyBy('package');
+            ->concat((array) Template::all())
+            ->keyBy('package')
+            ->all();
 
         $query['type'] = 'ivy-'.$type;
 
@@ -29,8 +30,11 @@ final class PackagistClient
             $query['q'] = trim($validated->data['search']);
         }
 
-        if (isset($validated->data['page']) && isset($validated->data['per_page'])) {
+        if (isset($validated->data['page'])) {
             $query['page'] = max(1, $validated->data['page']);
+        }
+
+        if (isset($validated->data['per_page'])) {
             $query['per_page'] = max(1, $validated->data['per_page']);
         }
 
@@ -87,7 +91,7 @@ final class PackagistClient
                 'versions' => $v,
                 'description' => $meta['packages'][$packageName][0]['description'] ?? null,
                 'extra' => $meta['packages'][$packageName][0]['extra'] ?? null,
-                'model' => $modelsByPackage->get($packageName),
+                'model' => $modelsByPackage[$packageName] ?? null,
             ];
         }
 

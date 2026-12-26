@@ -35,7 +35,7 @@ class SettingController extends CrudController
 
     protected function getIndexRoute(): string
     {
-        return 'admin/setting';
+        return 'admin/settings';
     }
 
     protected function getIndexView(): string
