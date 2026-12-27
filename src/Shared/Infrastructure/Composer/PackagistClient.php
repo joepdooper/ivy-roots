@@ -20,7 +20,7 @@ final class PackagistClient
         $validated = $request ? (new FilterPackagistRequestForm)->validate($request->query->all()) : null;
 
         $modelsByPackage = Plugin::all()
-            ->concat((array) Template::all())
+            ->concat(Template::all()->all())
             ->keyBy('package')
             ->all();
 
