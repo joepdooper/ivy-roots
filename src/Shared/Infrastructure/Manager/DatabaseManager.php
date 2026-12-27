@@ -5,7 +5,6 @@ namespace Ivy\Shared\Infrastructure\Manager;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 use Illuminate\Events\Dispatcher;
 
@@ -62,12 +61,6 @@ class DatabaseManager
         foreach (['plugins', 'templates'] as $table) {
             if (! $schema->hasTable($table)) {
                 continue;
-            }
-
-            if (! $schema->hasColumn($table, 'attempts')) {
-                $schema->table($table, function (Blueprint $table) {
-                    $table->unsignedInteger('attempts')->default(0);
-                });
             }
         }
 
