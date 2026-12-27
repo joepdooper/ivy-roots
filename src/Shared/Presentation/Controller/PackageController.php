@@ -23,8 +23,6 @@ abstract class PackageController extends Controller
 
     protected ComposerRunner $composerRunner;
 
-    protected const int MAX_ATTEMPTS = 60;
-
     public function __construct()
     {
         parent::__construct();
@@ -157,8 +155,8 @@ abstract class PackageController extends Controller
         $this->composerRunner->require((string) $package);
 
         $this->flashBag->add(
-            'success',
-            $this->getAddedSuccessfullyMessage($entity)
+            'info',
+            ucfirst($this->getPackageType()).' is being downloaded. Please wait.'
         );
 
         $this->redirect($this->getCatalogRedirectPath());
@@ -214,7 +212,9 @@ abstract class PackageController extends Controller
     }
 
     /**
-     * @throws Throwable
+     * Poll the installation status. Each poll is a fresh request with a fresh
+     * autoloader, so once Composer has downloaded the package the newly
+     * installed interface class becomes loadable.
      */
     public function status(Entity|int $entity): void
     {
@@ -223,53 +223,67 @@ abstract class PackageController extends Controller
             $entity = $entityClass::find($entity);
         }
 
-        $entity->attempts = ($entity->attempts ?? 0) + 1;
-        $entity->save();
-
-        if ($entity->attempts < self::MAX_ATTEMPTS) {
-            if ($entity->status === Status::DOWNLOADING) {
-                if (FileService::exists(
-                    $entity->url.DIRECTORY_SEPARATOR.'composer.json',
-                    Path::get($this->getPathConstant())
-                )) {
-                    $entity->status = Status::DOWNLOADED;
-                    $entity->save();
-                }
+        if ($entity->status === Status::DOWNLOADING) {
+            if (FileService::exists(
+                $entity->url.DIRECTORY_SEPARATOR.'composer.json',
+                Path::get($this->getPathConstant())
+            )) {
+                $entity->fill([
+                    'status' => Status::DOWNLOADED,
+                ])->save();
             }
+        }
 
-            if ($entity->status === Status::DOWNLOADED) {
-                try {
-                    $this->checkCompatibility($entity);
-
-                    $managerClass = $this->getManagerClass();
-                    $managerClass::install($entity);
-                } catch (Throwable $e) {
-                    $exceptionClass = $this->getExceptionClass();
-                    if ($e instanceof $exceptionClass) {
-                        $this->flashBag->add('error', $e->getMessage());
-                    } else {
-                        throw $e;
-                    }
-                }
-            }
-
-            if ($entity->status === Status::FAILED) {
-                $this->redirect($this->getCatalogRedirectPath());
-            } else {
+        if ($entity->status === Status::DOWNLOADED) {
+            // Wait until the downloaded package's interface class is autoloadable
+            // before trying to install. Composer runs in the background, so its
+            // autoloader may not be refreshed yet on this fresh request.
+            if (! isset($entity->interface) || ! class_exists($entity->interface)) {
                 View::render('include/status.latte', [
                     'status' => $entity->status,
                     'url' => $this->getStatusUrl($entity),
                 ]);
+
+                return;
             }
-        } else {
-            $entity->status = Status::FAILED;
-            $entity->save();
-            $this->flashBag->add(
-                'error',
-                "Installation of {$entity->name} failed after ".self::MAX_ATTEMPTS.' attempts. The download may still be in progress.'
-            );
+
+            try {
+                $this->checkCompatibility($entity);
+
+                $managerClass = $this->getManagerClass();
+                $managerClass::install($entity);
+
+                $this->flashBag->add(
+                    'success',
+                    $this->getAddedSuccessfullyMessage($entity)
+                );
+            } catch (Throwable $e) {
+                $exceptionClass = $this->getExceptionClass();
+                if ($e instanceof $exceptionClass) {
+                    $entity->fill([
+                        'status' => Status::FAILED,
+                    ])->save();
+                    $this->flashBag->add('error', $e->getMessage());
+                } else {
+                    throw $e;
+                }
+            }
+
             $this->redirect($this->getCatalogRedirectPath());
+
+            return;
         }
+
+        if ($entity->status === Status::FAILED) {
+            $this->redirect($this->getCatalogRedirectPath());
+
+            return;
+        }
+
+        View::render('include/status.latte', [
+            'status' => $entity->status,
+            'url' => $this->getStatusUrl($entity),
+        ]);
     }
 
     /**
