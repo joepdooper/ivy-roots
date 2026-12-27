@@ -258,15 +258,10 @@ abstract class PackageController extends Controller
                     $this->getAddedSuccessfullyMessage($entity)
                 );
             } catch (Throwable $e) {
-                $exceptionClass = $this->getExceptionClass();
-                if ($e instanceof $exceptionClass) {
-                    $entity->fill([
-                        'status' => Status::FAILED,
-                    ])->save();
-                    $this->flashBag->add('error', $e->getMessage());
-                } else {
-                    throw $e;
-                }
+                $entity->fill([
+                    'status' => Status::FAILED,
+                ])->save();
+                $this->flashBag->add('error', $e->getMessage());
             }
 
             $this->redirect($this->getCatalogRedirectPath());
