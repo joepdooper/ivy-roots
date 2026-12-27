@@ -3,7 +3,10 @@
 namespace Ivy\Setting\Domain\Entity;
 
 use Ivy\Shared\Base\Entity;
+use Ivy\Shared\Traits\HasPagination;
 use Ivy\Shared\Traits\HasPolicies;
+use Ivy\Shared\Traits\HasSearching;
+use Ivy\Shared\Traits\HasSorting;
 use Ivy\Shared\Traits\Stash;
 
 /**
@@ -15,7 +18,7 @@ use Ivy\Shared\Traits\Stash;
  */
 class Info extends Entity
 {
-    use HasPolicies, Stash;
+    use HasPagination, HasPolicies, HasSearching, HasSorting, Stash;
 
     protected $fillable = [
         'name',
@@ -23,5 +26,17 @@ class Info extends Entity
         'info',
         'plugin_id',
         'is_default',
+    ];
+
+    /** @var array<int, string> */
+    protected static array $sortable = [
+        'name',
+        'value'
+    ];
+
+    /** @var array<int, string> */
+    protected static array $searchable = [
+        'name',
+        'value'
     ];
 }

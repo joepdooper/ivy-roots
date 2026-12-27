@@ -56,7 +56,11 @@ abstract class CrudController extends Controller
         }
 
         $entityClass = $this->getEntityClass();
-        $entities = $entityClass::where('plugin_id', $pluginId)->get();
+        $entities = $entityClass::where('plugin_id', $pluginId)
+            ->search($this->request)
+            ->sort($this->request, 'id')
+            ->pages($this->request)
+            ->get();
 
         View::render($this->getIndexView(), [
             $this->getIndexVariableName() => $entities,
