@@ -139,7 +139,7 @@ class UserController extends Controller
             }
         }
 
-        $this->redirect('admin/user');
+        $this->redirect('admin/users');
     }
 
     public function beforeRegister(): void
